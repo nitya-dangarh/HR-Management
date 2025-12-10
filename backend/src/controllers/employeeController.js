@@ -47,14 +47,54 @@ exports.getEmployee = async (req, res) => {
 // @access  Private (Admin/HR)
 exports.createEmployee = async (req, res) => {
   try {
-    const employee = await Employee.create(req.body);
+    // Clean up request body - remove empty strings for optional ObjectId fields
+    const cleanedBody = { ...req.body };
+    
+    // Convert empty string to undefined for optional ObjectId fields
+    if (cleanedBody.department === '' || cleanedBody.department === null) {
+      delete cleanedBody.department;
+    }
+    if (cleanedBody.manager === '' || cleanedBody.manager === null) {
+      delete cleanedBody.manager;
+    }
+    
+    const employee = await Employee.create(cleanedBody);
 
     res.status(201).json({
       success: true,
       data: employee,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Handle validation errors
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({ 
+        success: false,
+        message: messages.join(', ') 
+      });
+    }
+    
+    // Handle duplicate key errors
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      return res.status(400).json({ 
+        success: false,
+        message: `${field} already exists` 
+      });
+    }
+    
+    // Handle CastError (invalid ObjectId)
+    if (error.name === 'CastError') {
+      return res.status(400).json({ 
+        success: false,
+        message: `Invalid ${error.path}: ${error.value}` 
+      });
+    }
+    
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 };
 
@@ -63,9 +103,20 @@ exports.createEmployee = async (req, res) => {
 // @access  Private (Admin/HR)
 exports.updateEmployee = async (req, res) => {
   try {
+    // Clean up request body - remove empty strings for optional ObjectId fields
+    const cleanedBody = { ...req.body };
+    
+    // Convert empty string to undefined for optional ObjectId fields
+    if (cleanedBody.department === '' || cleanedBody.department === null) {
+      delete cleanedBody.department;
+    }
+    if (cleanedBody.manager === '' || cleanedBody.manager === null) {
+      delete cleanedBody.manager;
+    }
+    
     const employee = await Employee.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      cleanedBody,
       {
         new: true,
         runValidators: true,
@@ -73,7 +124,10 @@ exports.updateEmployee = async (req, res) => {
     );
 
     if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
+      return res.status(404).json({ 
+        success: false,
+        message: 'Employee not found' 
+      });
     }
 
     res.status(200).json({
@@ -81,7 +135,27 @@ exports.updateEmployee = async (req, res) => {
       data: employee,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Handle validation errors
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({ 
+        success: false,
+        message: messages.join(', ') 
+      });
+    }
+    
+    // Handle CastError (invalid ObjectId)
+    if (error.name === 'CastError') {
+      return res.status(400).json({ 
+        success: false,
+        message: `Invalid ${error.path}: ${error.value}` 
+      });
+    }
+    
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 };
 
@@ -93,15 +167,22 @@ exports.deleteEmployee = async (req, res) => {
     const employee = await Employee.findByIdAndDelete(req.params.id);
 
     if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
+      return res.status(404).json({ 
+        success: false,
+        message: 'Employee not found' 
+      });
     }
 
     res.status(200).json({
       success: true,
+      message: 'Employee deleted successfully',
       data: {},
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 };
 

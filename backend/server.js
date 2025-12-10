@@ -25,14 +25,16 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'HR Management API is running' });
 });
 
-// Connect to MongoDB
+// Connect to MongoDB Atlas
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://nitya:nitya@cluster0.5zrie.mongodb.net/hr-management?retryWrites=true&w=majority';
+
 mongoose
-  .connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/hr-management', {
+  .connect(MONGODB_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   })
   .then(() => {
-    console.log('Connected to MongoDB');
+    console.log('Connected to MongoDB Atlas');
   })
   .catch((error) => {
     console.error('MongoDB connection error:', error);

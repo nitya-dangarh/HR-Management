@@ -10,6 +10,7 @@ import Employees from './pages/Employees';
 import Departments from './pages/Departments';
 import Leave from './pages/Leave';
 import Attendance from './pages/Attendance';
+import WorkflowDesigner from './pages/WorkflowDesigner';
 import Layout from './components/Layout';
 
 const theme = createTheme({
@@ -45,6 +46,7 @@ function App() {
               <Route path="departments" element={<Departments />} />
               <Route path="leave" element={<Leave />} />
               <Route path="attendance" element={<Attendance />} />
+              <Route path="workflow" element={<WorkflowDesigner />} />
             </Route>
           </Routes>
         </Router>
