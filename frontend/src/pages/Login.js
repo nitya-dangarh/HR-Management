@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Container,
   Paper,
@@ -12,11 +12,15 @@ import {
   CardContent,
   Fade,
   CircularProgress,
+  InputAdornment,
+  IconButton,
 } from '@mui/material';
 import {
   LockOutlined as LockIcon,
   Email as EmailIcon,
   Login as LoginIcon,
+  Visibility,
+  VisibilityOff,
 } from '@mui/icons-material';
 import AuthContext from '../context/AuthContext';
 
@@ -25,6 +29,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -96,15 +101,16 @@ const Login = () => {
                   id="email"
                   label="Email Address"
                   name="email"
+                  type="email"
                   autoComplete="email"
                   autoFocus
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   InputProps={{
                     startAdornment: (
-                      <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                      <InputAdornment position="start">
                         <EmailIcon color="action" />
-                      </Box>
+                      </InputAdornment>
                     ),
                   }}
                   sx={{ mb: 2 }}
@@ -115,16 +121,27 @@ const Login = () => {
                   fullWidth
                   name="password"
                   label="Password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   id="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   InputProps={{
                     startAdornment: (
-                      <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                      <InputAdornment position="start">
                         <LockIcon color="action" />
-                      </Box>
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="toggle password visibility"
+                          onClick={() => setShowPassword(!showPassword)}
+                          edge="end"
+                        >
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
                     ),
                   }}
                   sx={{ mb: 3 }}
@@ -151,6 +168,21 @@ const Login = () => {
                 >
                   {loading ? 'Signing In...' : 'Sign In'}
                 </Button>
+                <Box sx={{ textAlign: 'center', mt: 2 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Don't have an account?{' '}
+                    <Link
+                      to="/signup"
+                      style={{
+                        color: '#667eea',
+                        textDecoration: 'none',
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      Sign Up
+                    </Link>
+                  </Typography>
+                </Box>
               </Box>
             </CardContent>
           </Card>

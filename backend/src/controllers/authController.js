@@ -15,17 +15,40 @@ exports.register = async (req, res) => {
   try {
     const { email, password, role } = req.body;
 
+    // Validate input
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Please provide email and password' });
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
+    }
+
+    // Password validation
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
+
+    // Role validation
+    const validRoles = ['admin', 'hr', 'manager', 'employee'];
+    const userRole = role ? role.toLowerCase() : 'employee';
+    if (!validRoles.includes(userRole)) {
+      return res.status(400).json({ message: 'Invalid role. Must be one of: admin, hr, manager, employee' });
+    }
+
     // Check if user exists
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email: email.toLowerCase() });
     if (userExists) {
-      return res.status(400).json({ message: 'User already exists' });
+      return res.status(400).json({ message: 'User with this email already exists' });
     }
 
     // Create user
     const user = await User.create({
-      email,
+      email: email.toLowerCase(),
       password,
-      role: role || 'employee',
+      role: userRole,
     });
 
     const token = generateToken(user._id);
@@ -40,7 +63,16 @@ exports.register = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Handle duplicate key error (in case of race condition)
+    if (error.code === 11000) {
+      return res.status(400).json({ message: 'User with this email already exists' });
+    }
+    // Handle validation errors
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({ message: messages.join(', ') });
+    }
+    res.status(500).json({ message: error.message || 'Server error occurred' });
   }
 };
 
